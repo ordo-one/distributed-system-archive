@@ -14,3 +14,20 @@ extension ULEB128 {
         Self.size(UInt.init(value))
     }
 }
+extension [UInt8] {
+    /// Appends `value` as a ULEB128 number, the bytes ``TransferWriter/append(uleb128:)-(UInt)``
+    /// writes, for bytes built in an array rather than in a transport's frame.
+    @inlinable public mutating func append(uleb128 value: UInt) {
+        var value: UInt = value
+        while value >= 0x80 {
+            self.append(UInt8.init(truncatingIfNeeded: value) | 0x80)
+            value >>= 7
+        }
+        self.append(UInt8.init(truncatingIfNeeded: value))
+    }
+
+    /// Appends a count or a length, which is never negative, as a ULEB128 number.
+    @_transparent public mutating func append(uleb128 value: Int) {
+        self.append(uleb128: UInt.init(value))
+    }
+}

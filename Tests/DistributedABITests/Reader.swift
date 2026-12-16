@@ -80,13 +80,18 @@ import Testing
     }
 
     /// A ULEB128 number read back as the writer appended it, with a byte behind it that the
-    /// read must leave: as a `UInt`, and as an `Int` when it is one.
+    /// read must leave: as a `UInt`, and as an `Int` when it is one; an array appends the same bytes.
     @Test(arguments: [0, 127, 128, 16_383, 16_384, UInt.init(Int.max), .max] as [UInt])
     static func ULEB128RoundTrips(_ value: UInt) throws {
         let unsigned: [UInt8] = .init(capacity: 11) {
             $0.append(uleb128: value)
             $0.append(0xaa)
         }
+        var appended: [UInt8] = []
+        appended.append(uleb128: value)
+        appended.append(0xaa)
+        #expect(appended == unsigned)
+
         var input: TransferReader = .init(unsigned.span.bytes)
         #expect(try input.read(uleb128: UInt.self) == value)
         #expect(input.remaining == 1)
@@ -100,6 +105,10 @@ import Testing
             $0.append(0xaa)
         }
         #expect(signed == unsigned)
+        appended = []
+        appended.append(uleb128: count)
+        appended.append(0xaa)
+        #expect(appended == unsigned)
         input = .init(signed.span.bytes)
         #expect(try input.read(uleb128: Int.self) == count)
         #expect(input.remaining == 1)
